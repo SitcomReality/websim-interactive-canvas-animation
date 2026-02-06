@@ -29,9 +29,8 @@ function resize() {
 }
 
 function init() {
-  resize();
-  
   renderer = new Renderer(canvas);
+  resize();
   particles = new ParticleSystem(PARTICLE_COUNT, width, height);
   
   // Touch/mouse interaction

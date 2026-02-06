@@ -17,6 +17,7 @@ export class Renderer {
     
     this.initShaders();
     this.initBuffers();
+    this.projection = new Float32Array(16);
   }
   
   initShaders() {
@@ -183,13 +184,22 @@ export class Renderer {
     const alphaLoc = gl.getAttribLocation(this.particleProgram, 'alpha');
     const projLoc = gl.getUniformLocation(this.particleProgram, 'projection');
     
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 32, 0);
-    gl.vertexAttribPointer(sizeLoc, 1, gl.FLOAT, false, 32, 24);
-    gl.enableVertexAttribArray(sizeLoc);
-    gl.vertexAttribPointer(alphaLoc, 1, gl.FLOAT, false, 32, 28);
-    gl.enableVertexAttribArray(alphaLoc);
-    gl.uniformMatrix4fv(projLoc, false, this.projection);
+    if (posLoc !== -1) {
+      gl.enableVertexAttribArray(posLoc);
+      gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 32, 0);
+    }
+    if (sizeLoc !== -1) {
+      gl.enableVertexAttribArray(sizeLoc);
+      gl.vertexAttribPointer(sizeLoc, 1, gl.FLOAT, false, 32, 24);
+    }
+    if (alphaLoc !== -1) {
+      gl.enableVertexAttribArray(alphaLoc);
+      gl.vertexAttribPointer(alphaLoc, 1, gl.FLOAT, false, 32, 28);
+    }
+    
+    if (projLoc) {
+      gl.uniformMatrix4fv(projLoc, false, this.projection);
+    }
     
     gl.drawArrays(gl.POINTS, 0, particleData.length / 8);
   }
