@@ -12,8 +12,10 @@ export class Renderer {
     // Enable blending for glow
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    // Disable depth mask for better additive blending of particles
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(false);
     
     this.initShaders();
     this.initBuffers();
@@ -34,7 +36,7 @@ export class Renderer {
       
       void main() {
         gl_Position = projection * vec4(position, 1.0);
-        gl_PointSize = size * (300.0 / (300.0 + gl_Position.z));
+        gl_PointSize = size * (1.5 + (1.0 - gl_Position.z)); 
         vAlpha = alpha;
         vDepth = gl_Position.z;
       }
@@ -54,9 +56,9 @@ export class Renderer {
         intensity = pow(intensity, 2.0);
         
         vec3 color = vec3(0.2, 0.6, 1.0);
-        float depthFade = 1.0 - clamp(vDepth / 300.0, 0.0, 0.7);
+        float depthFade = 1.0 - clamp(vDepth * 0.5, 0.0, 0.5);
         
-        gl_FragColor = vec4(color, intensity * vAlpha * depthFade * 0.8);
+        gl_FragColor = vec4(color, intensity * vAlpha * depthFade);
       }
     `;
     
@@ -120,13 +122,14 @@ export class Renderer {
     const gl = this.gl;
     gl.viewport(0, 0, width, height);
     
-    // Simple orthographic projection
-    const aspect = width / height;
-    const zoom = 1.0;
+    // Correct Orthographic projection for centered world coordinates
+    // This maps [-width/2, width/2] to [-1, 1] and flips Y for screen-space consistency
+    const near = -1000;
+    const far = 1000;
     this.projection = new Float32Array([
-      zoom / aspect, 0, 0, 0,
-      0, zoom, 0, 0,
-      0, 0, -0.001, 0,
+      2 / width, 0, 0, 0,
+      0, -2 / height, 0, 0,
+      0, 0, 2 / (far - near), 0,
       0, 0, 0, 1
     ]);
   }
@@ -165,11 +168,17 @@ export class Renderer {
       const alphaLoc = gl.getAttribLocation(this.lineProgram, 'alpha');
       const projLoc = gl.getUniformLocation(this.lineProgram, 'projection');
       
-      gl.enableVertexAttribArray(posLoc);
-      gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 16, 0);
-      gl.enableVertexAttribArray(alphaLoc);
-      gl.vertexAttribPointer(alphaLoc, 1, gl.FLOAT, false, 16, 12);
-      gl.uniformMatrix4fv(projLoc, false, this.projection);
+      if (posLoc !== -1) {
+        gl.enableVertexAttribArray(posLoc);
+        gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 16, 0);
+      }
+      if (alphaLoc !== -1) {
+        gl.enableVertexAttribArray(alphaLoc);
+        gl.vertexAttribPointer(alphaLoc, 1, gl.FLOAT, false, 16, 12);
+      }
+      if (projLoc) {
+        gl.uniformMatrix4fv(projLoc, false, this.projection);
+      }
       
       gl.drawArrays(gl.LINES, 0, lineData.length / 4);
     }
